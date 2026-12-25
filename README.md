@@ -1,3 +1,13 @@
+* GAME65
+
+GAME65 is a high-level language interpreter from 1979 Japan.  This version for Commodore PET, but easily adapted to other systems.
+
+* STAR TRADER SOLO
+
+Yeah, that game, but for one player and a few added features to make it more interesting for solitaire play.
+
+* SUPERMON
+
 6502 assembly source (will compile with 64tass) to use Supermon+ for C64 on a small SBC with a TTY-only interface.
 The main change I made from Andrew Taylor's adaptation for the KIM-1 was fix/add the auto-advance code in the simple assembler.
 
