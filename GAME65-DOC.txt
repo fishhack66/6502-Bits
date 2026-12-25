@@ -1,0 +1,169 @@
+GAME65
+
+An interpreter that delivers power for personal use and system software.
+
+Author: 鈴木仁志 (Suzuki, Hitoshi)
+
+Original GAME for 6800 by Onishi, Hiroshi
+
+==========================
+
+MEMORY MAP (PET)
+
+$0000-$0009	(unused)
+$000A-$0088	VARIABLES, SYSTEM POINTERS
+$008A-$00FF	(unused)
+$0100-$017F	STACK 2
+$0180-$01FF	STACK 1
+$0200-$039F	(unused)
+$03A0-$03EF	INPUT BUFFER
+$03F0-$03F5	MATH WORK AREA
+$03F6-$03FF	(unused)
+$0400-$0C59	GAME65
+$0C5A-$8000	RAM
+
+
+2-byte variables are arranged in low-byte, high-byte order. Line numbers are in high-byte, low-byte order, the same format as GAME80.
+
+Please note that because this program is for the PET, single-character input works differently from the previous GAME: it does not wait for you to press a key. It is like the difference between the APPLE's GET statement and the PET's. (It returns 0 when nothing is pressed.)
+
+If you want compatibility with the previous GAME, call $FFE4, then check the Acc and loop if it is 0.
+
+Regarding the use of % (Mod): in VTL, % was a variable, but in GAME it is a unary operator. So when you want the remainder of a division as before, % alone won't work. Attach a dummy term, such as %A or %1. Of course, the remainder of A/B can be written %(A/B).
+
+### Box: Actual Porting
+
+The biggest problem in moving the 68 program to the 65 is probably Index addressing. If done mechanically, everything would become Indirect addressing, and INX would turn into JSR INCPNT.
+
+So this time, I focused on the fact that "the length of a line never exceeds 256 bytes." I made a pointer to the start address of a line in the zero page and fetch the line's contents with (IND),Y. This also changes the stack contents. For GOSUB, the start address and the Y register make 3 bytes. For FOR and DO, adding the end-value parameter makes 5 bytes per level.
+
+Also, in GAME68 the value of an expression went into AccA and AccB, but in GAME65 it goes into Xreg and Acc. (Xreg is the high byte.)
+
+Another place where my approach differs from the original is the arithmetic routines for addition, subtraction, multiplication and division. The original operates between AccA·B and the memory indicated by the Index register, but GAME65 fixes the operand. I meant this to save registers, memory and speed, but I don't know whether it has succeeded.
+
+### Box: Porting to Other Systems
+
+$0400–$040C is not needed on systems other than the PET. Move $040D–$0B9F, paying attention to JMP and JSR. The upper and lower limits of the text area are set at the start, so rewrite them to suit your memory.
+
+$0BA0–$0BE8 must be rewritten to suit your system. Everything from $0BE9 on is unnecessary.
+
+The program also uses a work area for number output ($03F0–$03F5) and an input buffer ($03A0–$03EF) as buffers.
+
+Please turn the 3-byte NOP at $068A into a JSR to a break check. Also, $0219–A is the IRQ vector, so ignore it. It will be a lot of work, but good luck.
+
+(*** Added notes, DHH
+
+	The PET will output both a carriage return AND linefeed (CRLF) when
+	it prints only the character $0D.  This needs to be considered when
+	porting to other systems.)
+
+### Box: Loading onto the PET
+
+For the 8K PET, key it in as is using the monitor on a later page. The 32K and 16K PETs have a monitor in ROM, so use that (without the checksum). Enter the changed data while looking at the list of changes. Be sure to save before you RUN it.
+
+I am also including a program, written in GAME, that dumps memory from $400. Changing the $400 in line 10 changes the dump start address. The rightmost column is the checksum. It displays one screen at a time, and pressing a key shows the next screen. GAME makes this kind of program very easy to write, so it is ideal for system software.
+
+## Table: List of changes for 16K·32K PET
+
+| ADR 	| 8K → 16·32K |
+| --- 	| --- |
+| $0429 | 20 → 40 (16K) / 80 (32K) |
+| $0BD6 | 19 → 90 |
+| $0BD7 | 02 → 00 |
+| $0BDB | 1A → 91 |
+| $0BDC | 02 → 00 |
+| $0BF1 | 85 → 2E |
+| $0BFB | 85 → 2E |
+| $0BFD | 19 → 90 |
+| $0BFE | 02 → 00 |
+| $0C02 | 1A → 91 |
+| $0C03 | 02 → 00 |
+
+================================================
+
+COMMANDS:
+
+BASIC		GAME		EXAMPLE		MEANING
+-----		----		-------		-------
+LIST		0				List program
+LIST FROM	ln/		200/		List from line 200
+RUN		#=1				Run from beginning
+NEW		&=0				Set prog. cntr. to start
+SEARCH END	==				Set prog cntr to EOF mark
+SET TOP RAM	*=n		*=$A0FF		Set top of user RAM
+CHANGE PROG.	=n		=$1000		Set PG cntr to addr, and
+						  set PG end to first addr
+						  from there.
+STATEMENTS:
+
+BASIC		GAME		EXAMPLE		MEANING
+-----		----		-------		-------
+PRINT		?=n				Output an expression
+PRINT RIGHT	?(m)=n				Output right justified
+PRINT 4 HEX	??=n				Print decimal as hhhh
+PRINT 2 HEX	?$=n				Print decimal as hh
+PRINT CHR$	$=n				Print char, ASCII=n
+TAB		,=n		,=5		Output 5 spaces
+CRLF		/				Output a line feed/carr ret
+PRINT "xxx"	"string"			Output enclosed string
+
+INPUT		v=?				Numeric input to a variable
+		v=$				Char/ASCII in to a variable
+LET		v=expr		A=27*B+C	Numeric assignment
+IF		;=expr		;=K=0		Condition tests expression
+						  true - next statement
+						  false - next line
+GOTO		#=ln		#=300		Jumps to the line number
+GOSUB		!=ln		!=700		Jumps to subroutine, pushes
+						  return line # onto stack
+RETURN		]				Ends a subroutine
+END/STOP	#=-1				Halts execution and/or ends
+						  program, interpreter crashes
+						  if not present
+CALL		>=addr		>=$E1D1		JSR to address given
+FOR-TO		v=m,n		I=1,10		Starts loop, set loop params
+NEXT (STEP)	@=expr		@=I+1		Close of loop, increment
+DO		@		@		Marks start of loop
+UNTIL		@=(expr)	@=(K=0)		Closes loop, sets condition
+SET RND		'=n		'=A, '=2345	Seed PNRG
+REM				10*REMARK	Any character immediately
+						  followint the line #
+
+FUNCTIONS:
+
+BASIC		GAME		EXAMPLE		MEANING
+-----		----		-------		-------
+RND		v='n		A='6		E.g., generate number 1-6, assign
+MOD		v=%(expr), X=%	A=%(C/B)	Returns remainer of division
+	
+================================================
+
+NUMBERS
+
+Line numbers: 1 - 32767
+Decimal numbers: -32768 - 0 - 32767
+Hexadecimal numbers: $0000 - $FFFF : $2E, $3F1
+65535 = -1 = $FFFF
+
+ARITHMETIC
+
+ARITHMETIC OPERATORS:  +  -  *  /
+
+Order of Operation: left-to-right, but expressions in parentheses have priority.
+
+BASIC		GAME		EXAMPLE		MEANING
+-----		----		-------		-------
+NEGATE		-expr		B=-A		Negate a number or expr.
+ABS		+expr		X=+(Y-Z)	Absolute value of expr.
+AND		&		A=$DE&$7F	Logical AND
+OR		.		X=128.65	Logical OR
+XOR		!		Z=170!44	Logical Exclusive OR
+
+ARRAYS
+
+Indirect 2-byte variables: variable-name(n)  e.g.  A(3), B(J+2)
+  n is an arithmetic expression. The 2 bytes at the address given by
+  (the variable's value + 2*n).
+
+Indirect 1-byte variables: variable-name:n)  e.g.   C:3), Z:-2)
+  The 1 byte at the address given by (the variable's value + n).
