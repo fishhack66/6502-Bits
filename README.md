@@ -6,6 +6,10 @@ GAME65 is a high-level language interpreter from 1979 Japan.  This version for C
 
 Yeah, that game, but for one player and a few added features to make it more interesting for solitaire play.
 
+* SREC <-> WOZMON
+
+Little Python utilities to convert between the two formats.
+
 * SUPERMON
 
 6502 assembly source (will compile with 64tass) to use Supermon+ for C64 on a small SBC with a TTY-only interface.
