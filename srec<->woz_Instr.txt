@@ -1,0 +1,38 @@
+
+====================
+SREC --> WOZMON
+====================
+
+Invocation				Behavior
+./srec2apple1.py in.s19 out.txt		Reads in.s19, writes out.txt
+./srec2apple1.py in.s19			Reads in.s19, prints to stdout
+./srec2apple1.py			Reads stdin, prints to stdout
+./srec2apple1.py -h or --help		Prints the usage text and exits
+
+Before running these programs directly, make them executable.  E.g., chmod +x srec2apple1.py. You could also skip that and run: python3 srec2apple1.py ... instead.
+
+Pipes: because stdin and stdout work, you can chain it, for example cat in.s19 | ./srec2apple1.py > out.txt.
+
+Waiting for input: if you run it with no arguments and nothing piped in, it sits waiting for input from the keyboard. Press Ctrl-D to end input.
+
+Too many arguments: giving more than two arguments prints the usage text and exits with status 1.
+
+Overwriting: an existing output file is overwritten without asking.
+
+====================
+WOZMON --> SREC
+====================
+
+USE
+
+./woz2srec.py program.hex program.s19
+
+NOTE on S5
+
+If your loader is picky about the S-record format (some don't accept the S5 count record, for instance), delete (or comment out) these lines:
+
+python
+    if count <= 0xFFFF:
+        records.append(srecord(5, count))
+
+That drops the S5 record, leaving just S0, S1 and S9.
